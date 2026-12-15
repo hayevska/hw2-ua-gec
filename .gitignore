@@ -1,5 +1,10 @@
-data/
-outputs/
-
+.venv/
 __pycache__
 .ipynb_checkpoints
+data/*
+!data/*_ids.txt
+outputs/**/*predictions*.csv
+submission*.csv
+!outputs/**/*_outcomes.csv
+adapters/
+*.zip

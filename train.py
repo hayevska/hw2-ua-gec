@@ -5,12 +5,13 @@ import torch
 from peft import LoraConfig, get_peft_model
 from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments, set_seed
 
-from gec import MAX_TOKENS, SEED, encode_prompt, find_data_folder, load_model, load_tokenizer, read_rows
+from gec import (MAX_TOKENS, SEED, encode_example, find_data_folder, load_model, load_tokenizer, read_rows,
+                 split_long_row)
 
-parser = argparse.ArgumentParser(description='Train a LoRA adapter and save it to adapters/<run>.')
-parser.add_argument('--run', required=True, help='run name')
-parser.add_argument('--train', type=Path, nargs='+', help='CSV files with source,target (default: the course train.csv)')
-parser.add_argument('--test-run', action='store_true', help='2 training steps on the 2 shortest documents')
+parser = argparse.ArgumentParser(description='Train a LoRA adapter.')
+parser.add_argument('--run', required=True, help='run name, the adapter is saved to adapters/<run>')
+parser.add_argument('--train', type=Path, nargs='+', help='training CSV files, default is train.csv')
+parser.add_argument('--test-run', action='store_true', help='quick check: 2 steps, 2 documents')
 args = parser.parse_args()
 
 output = Path('adapters') / args.run
@@ -22,14 +23,11 @@ rows = [row for path in train_files for row in read_rows(path)]
 if args.test_run:
     rows = sorted(rows, key=lambda row: len(row['source']) + len(row['target']))[:2]
 
-examples = []
-for row in rows:
-    prompt = encode_prompt(tokenizer, row['source'])
-    correction = tokenizer.encode(row['target'], add_special_tokens=False) + [tokenizer.eos_token_id]
-    if len(prompt) + len(correction) <= MAX_TOKENS:
-        # -100 excludes the prompt from the loss, so the model learns only to write the correction.
-        examples.append({'input_ids': prompt + correction, 'labels': [-100] * len(prompt) + correction})
-print(f'Training examples {len(examples)} | Skipped {len(rows) - len(examples)} over {MAX_TOKENS} tokens')
+groups = [split_long_row(tokenizer, row) for row in rows]
+examples = [encode_example(tokenizer, piece) for pieces in groups for piece in pieces]
+split = [len(pieces) for pieces in groups if len(pieces) > 1]
+print(f'Documents: {len(rows)}, split: {len(split)}, pieces: {sum(split)}, '
+      f'skipped: {groups.count([])}, training examples: {len(examples)}')
 
 set_seed(SEED)
 model = load_model()
@@ -55,4 +53,4 @@ trainer = Trainer(
 trainer.train()
 trainer.save_model(str(output))
 tokenizer.save_pretrained(str(output))
-print(f'Saved LoRA adapter to {output}')
+print(f'Saved adapter to {output}')

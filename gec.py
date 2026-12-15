@@ -26,8 +26,7 @@ def find_data_folder():
     candidates = [Path('train.csv'), Path('data/train.csv'), *Path('/kaggle/input').rglob('train.csv')]
     matches = [path for path in candidates if path.is_file()]
     if len(matches) != 1:
-        raise ValueError(f'Expected one train.csv, found {len(matches)}. '
-                         'Attach the course data or set GEC_DATA to its folder.')
+        raise ValueError(f'Need one train.csv, found {len(matches)}. Set GEC_DATA to the data folder.')
     return matches[0].parent
 
 
@@ -41,13 +40,45 @@ def encode_prompt(tokenizer, source):
     return tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, return_dict=False)
 
 
+def encode_example(tokenizer, row):
+    prompt = encode_prompt(tokenizer, row['source'])
+    correction = tokenizer.encode(row['target'], add_special_tokens=False) + [tokenizer.eos_token_id]
+    # -100 hides the prompt from the loss
+    return {'input_ids': prompt + correction, 'labels': [-100] * len(prompt) + correction}
+
+
+def split_long_row(tokenizer, row):
+    """Split a long row by paragraphs. Returns an empty list if it cannot be split."""
+    def fits(piece):
+        return len(encode_example(tokenizer, piece)['input_ids']) <= MAX_TOKENS
+
+    def join(pairs):
+        source, target = ('\n'.join(lines).strip() for lines in zip(*pairs))
+        return {'source': source, 'target': target}
+
+    if fits(row):
+        return [row]
+    sources, targets = row['source'].split('\n'), row['target'].split('\n')
+    # paragraphs would not match
+    if len(sources) != len(targets):
+        return []
+    pieces, current = [], []
+    for pair in zip(sources, targets):
+        if current and not fits(join([*current, pair])):
+            pieces.append(join(current))
+            current = []
+        current.append(pair)
+    pieces.append(join(current))
+    return pieces if all(fits(piece) for piece in pieces) else []
+
+
 def load_tokenizer():
     return AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
 
 
 def load_model(adapter=None):
     if not torch.cuda.is_available():
-        raise RuntimeError('Select a CUDA GPU to run the model.')
+        raise RuntimeError('A CUDA GPU is needed.')
     bf16 = torch.cuda.get_device_capability(0)[0] >= 8
     model = AutoModelForCausalLM.from_pretrained(
         MODEL, revision=REVISION, dtype=torch.bfloat16 if bf16 else torch.float16,

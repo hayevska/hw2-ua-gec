@@ -37,6 +37,19 @@ if args.test_run:
     examples, val_examples = (sorted(group, key=lambda example: len(example['input_ids']))[-2:]
                               for group in (examples, val_examples))
 
+pad_batch = DataCollatorForSeq2Seq(tokenizer, pad_to_multiple_of=8)
+
+
+def collate(features):
+    """Skip the prompt logits to save GPU memory. The loss does not use them."""
+    batch = pad_batch(features)
+    first = (batch['labels'] != -100).any(dim=0).nonzero()[0].item()
+    # the token before the correction predicts its first token
+    batch['labels'] = batch['labels'][:, first - 1:]
+    batch['logits_to_keep'] = batch['labels'].shape[1]
+    return batch
+
+
 set_seed(SEED)
 model = load_model()
 model.config.use_cache = False
@@ -49,7 +62,7 @@ trainer = Trainer(
     model=model,
     train_dataset=examples,
     eval_dataset=val_examples,
-    data_collator=DataCollatorForSeq2Seq(tokenizer, pad_to_multiple_of=8),
+    data_collator=collate,
     args=TrainingArguments(
         output_dir=str(output), num_train_epochs=1, max_steps=2 if args.test_run else -1,
         per_device_train_batch_size=1, gradient_accumulation_steps=1 if args.test_run else 8,

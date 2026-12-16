@@ -32,7 +32,7 @@ I kept Qwen3-4B-Instruct-2507 from the course example, because it supports Ukrai
 
 The prompt is in Ukrainian and asks the model to correct only errors and keep everything else. The prompt, the decoding settings (greedy, without randomness) and the validation texts are the same for all models, so the comparison is fair.
 
-F1 is 0.3374 on UA-GEC and 0.3336 on Reddit and Wikipedia. The model makes about as many edits as needed, but only one in three is correct, because it often changes things that are not errors. For example, it replaced «обрати» with its synonym «вибрати».
+F1 is 0.3374 on UA-GEC and 0.3336 on Reddit and Wikipedia. The model makes about as many edits as needed, but only one in three is correct, because it often changes things that are not errors.
 
 ## Fine-tuning
 
@@ -60,9 +60,9 @@ I removed every text that shared eight or more words in a row with the test or v
 
 On Reddit and Wikipedia, F1 grew from 0.2679 to 0.4290, and on UA-GEC it fell from 0.5488 to 0.5284. The mean grew from 0.4083 to 0.4787.
 
-Almost all of the gain comes from Reddit, where F1 grew from 0.2880 to 0.4549. On Wikipedia it stayed at about 0.07. There are only 60 needed edits there, and some of them improve the style, such as «гаджет» (gadget) replaced with «пристрій» (device), which the model cannot guess.
+Almost all of the gain comes from Reddit, where F1 grew from 0.2880 to 0.4549. On Wikipedia it stayed at about 0.07. There are only 60 needed edits there, and some of them improve the style, which the model cannot guess.
 
-The model also learned unwanted habits from Reddit. In «Так, розумію про що ви» ("Yes, understand what you mean") it added the missing comma but also the word «я» ("I"), as the reference does. It also often joins several lines into one.
+The model also learned unwanted habits from Reddit: it can add extra words and often joins several lines into one.
 
 The hypothesis was confirmed only in part: the extra data helped a lot on Reddit, but the result on UA-GEC became slightly worse. The model copies the style of the corrections, so their quality matters, not only their number.
 
@@ -88,13 +88,6 @@ The hypothesis was confirmed only on UA-GEC, and the gain is so small that it ma
 | Fine-tuned on UA-GEC and OmniGEC, second pass | 0.5309 | 0.4280 | 0.4794 | 0.52567 |
 
 ![Kaggle scores](kaggle_score.png)
-
-| Model | Precision, UA-GEC | Recall, UA-GEC | Precision, Reddit and Wikipedia | Recall, Reddit and Wikipedia |
-|---|---|---|---|---|
-| Baseline | 0.3204 | 0.3564 | 0.3585 | 0.3119 |
-| Fine-tuned on UA-GEC | 0.7181 | 0.4440 | 0.5972 | 0.1727 |
-| Fine-tuned on UA-GEC and OmniGEC | 0.7412 | 0.4105 | 0.5491 | 0.3521 |
-| Fine-tuned on UA-GEC and OmniGEC, second pass | 0.7394 | 0.4141 | 0.5456 | 0.3521 |
 
 By the selection rule, the final model is the one trained on UA-GEC and OmniGEC with the second pass.
 

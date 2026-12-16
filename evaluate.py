@@ -7,14 +7,16 @@ from metric import edit_counts, edit_metrics
 
 parser = argparse.ArgumentParser(description='Score the predictions of one run.')
 parser.add_argument('--run', required=True, help='run name, the files are in outputs/<run>')
+parser.add_argument('--second-pass', action='store_true', help='score the second pass files')
 args = parser.parse_args()
 
 folder = Path('outputs') / args.run
+suffix = '_pass2_predictions' if args.second_pass else '_predictions'
 results = []
 for val_set in ('val_uagec', 'val_omnigec'):
     references = {row['id']: row for row in read_rows(f'data/{val_set}.csv')}
-    predictions = read_rows(folder / f'{val_set}_predictions.csv')
-    outcomes = read_rows(folder / f'{val_set}_predictions_outcomes.csv')
+    predictions = read_rows(folder / f'{val_set}{suffix}.csv')
+    outcomes = read_rows(folder / f'{val_set}{suffix}_outcomes.csv')
     counts = []
     for row in predictions:
         reference = references[row['id']]

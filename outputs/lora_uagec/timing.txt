@@ -1,0 +1,5 @@
+train gpu0: 5260 s
+upload gpu0: 6 s
+predict_val_uagec gpu0: 4416 s
+predict_val_omnigec gpu0: 883 s
+evaluate gpu0: 9 s

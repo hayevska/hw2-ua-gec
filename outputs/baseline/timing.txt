@@ -1,0 +1,3 @@
+baseline gpu1: 606 s
+baseline gpu0: 3355 s
+baseline_evaluate gpu0: 9 s

@@ -59,7 +59,6 @@ def split_long_row(tokenizer, row):
     if fits(row):
         return [row]
     sources, targets = row['source'].split('\n'), row['target'].split('\n')
-    # paragraphs would not match
     if len(sources) != len(targets):
         return []
     pieces, current = [], []

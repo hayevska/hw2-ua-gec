@@ -44,14 +44,12 @@ def select_rows(name, rows):
 
 
 def load_omnigec():
-    # the file also has the test split, so it is filtered while reading and not saved
     with HfFileSystem().open(OMNIGEC, 'rb') as stream:
         table = pq.read_table(stream, filters=[('language', '==', 'ukrainian'), ('split', 'in', ['train', 'val'])])
     rows = table.rename_columns({'text': 'source', 'correction': 'target', 'dataset': 'corpus'}).to_pylist()
     rows = [row for row in rows if row['target']]
     for row in rows:
         row['id'] = hashlib.sha256(f"{row['source']}\n{row['target']}".encode()).hexdigest()
-    # repeated texts are kept once
     return list({row['source']: row for row in rows}.values())
 
 
@@ -80,7 +78,6 @@ def sample_rows(rows, size):
 
 def choose_omnigec(rows, uagec):
     print(f'OmniGEC rows with a correction, without repeats: {len(rows)}')
-    # shorter texts have no 8-grams, so their overlap cannot be checked
     rows = [row for row in rows if get_ngrams(row['source'], row['target'])]
     print(f'Left with {NGRAM_SIZE} words or more: {len(rows)}')
     rows = drop_overlap(rows, 'test', [row['source'] for row in read_rows(find_data_folder() / 'test.csv')])

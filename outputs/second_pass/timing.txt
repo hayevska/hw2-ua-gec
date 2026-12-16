@@ -1,0 +1,2 @@
+second_pass_and_test gpu0: 5893 s
+second_pass_evaluate gpu0: 10 s
